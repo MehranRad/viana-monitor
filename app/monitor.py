@@ -32,7 +32,7 @@ class Monitor:
             log.info("Viana checked: %s new%s", len(result.new_ids),
                      " (baseline, not sent)" if result.baseline else "")
         except AuthError as error:
-            self.blocked = True  # never keep retrying a rejected login
+            self.blocked = True
             log.error("Viana checks stopped until restart: %s", error)
         except (ApiError, requests.RequestException) as error:
             log.warning("Viana unavailable, will retry: %s: %s", type(error).__name__, error)

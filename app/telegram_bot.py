@@ -3,7 +3,6 @@ import logging
 
 import requests
 
-# urllib3 log messages can contain the request URL, and the URL contains the token
 logging.getLogger("urllib3").setLevel(logging.ERROR)
 
 
@@ -30,7 +29,6 @@ class TelegramClient:
                 json=payload or {}, timeout=(10, 30), proxies=self.proxies)
             data = response.json()
         except (requests.RequestException, ValueError) as error:
-            # "from None": the original message includes the URL with the token
             raise TelegramError(
                 f"Cannot reach Telegram ({type(error).__name__}). Is the VPN on?") from None
         if data.get("ok"):

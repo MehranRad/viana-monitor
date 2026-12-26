@@ -8,8 +8,6 @@ from bs4 import BeautifulSoup
 
 from app.extract import extract
 
-# operationTypeId -> (category, action), verified from real notifications.
-# Other IDs are kept and labelled as unknown.
 OPERATIONS = {
     80: ("citra_session", "added"),
     81: ("citra_session", "deleted"),
@@ -37,19 +35,18 @@ BLOCK_TAGS = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"]
 class Notification:
     id: int
     operation_type: int | None
-    category: str         # "exam", "exercise", ... or "unknown"
-    event: str            # the action: "added", "edited", ... or "unknown"
-    label: str            # Persian label for category and action
+    category: str
+    event: str
+    label: str
     text: str
     links: tuple[str, ...]
-    created_at: str       # original value from the API
+    created_at: str
     jalali_date: str
     raw_template: str
-    # Filled only when the text or link really contains them
     course: str | None = None
     title: str | None = None
     session_number: int | None = None
-    mentioned_date: str | None = None  # date written in the title, not creation date
+    mentioned_date: str | None = None
     course_id: int | None = None
     item_id: int | None = None
 
@@ -72,7 +69,6 @@ def parse_template(html: str, base_url: str) -> tuple[str, tuple[str, ...]]:
         href = anchor["href"].strip()
         if href in ("", "#"):
             continue
-        # Viana's links are router paths such as /course/1; the site lives under /lms
         app_path = urlsplit(base_url).path.rstrip("/")
         if (href.startswith("/") and not href.startswith("//")
                 and not href.startswith(app_path + "/")):
@@ -81,7 +77,6 @@ def parse_template(html: str, base_url: str) -> tuple[str, tuple[str, ...]]:
         if urlsplit(url).scheme in ("http", "https") and url not in links:
             links.append(url)
 
-    # Line breaks only where the HTML has them, so inline tags don't split sentences
     for br in soup.find_all("br"):
         br.replace_with("\n")
     for tag in soup.find_all(BLOCK_TAGS):

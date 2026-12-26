@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-TIMEOUT = 30  # seconds
+TIMEOUT = 30
 
 
 class AuthError(Exception):
@@ -16,8 +16,8 @@ class ViannaAuth:
         self._username = username
         self._password = password
         self.session = requests.Session()
-        self.session.trust_env = False  # go to Viana directly, ignore system proxy
-        self.cookie_source = None  # "server" or "manual", known after login
+        self.session.trust_env = False
+        self.cookie_source = None
 
     def login(self) -> None:
         self.session.cookies.clear()
@@ -27,7 +27,7 @@ class ViannaAuth:
             timeout=TIMEOUT,
         )
         if response.status_code >= 500:
-            response.raise_for_status()  # server trouble, not a wrong password
+            response.raise_for_status()
         try:
             data = response.json()
             message_info = data.get("messageResponse") or {}

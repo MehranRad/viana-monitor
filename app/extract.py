@@ -6,18 +6,16 @@ from bs4 import BeautifulSoup
 
 PREFIXES = {"citra_session": "جلسه سیترا", "exercise": "تمرین",
             "exam": "آزمون", "content": "محتوا"}
-# action -> (words between title and course, words at the end)
 SENTENCES = {"added": ("به درس", "اضافه شد"), "deleted": ("از درس", "حذف شد"),
              "edited": ("در درس", "ویرایش شد"),
              "opened": ("توسط استاد درس", "باز شد"),
              "locked": ("توسط استاد درس", "قفل شد")}
 MONTHS = "فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند"
 MENTIONED_DATE = re.compile(rf"(?<!\d)\d{{1,2}} (?:{MONTHS})(?![\w\u200c])")
-MASK = "\x00"  # stands in for the link text while matching
+MASK = "\x00"
 
 
 def unify(text: str) -> str:
-    # one character for one character, so positions still match the original
     return text.translate(str.maketrans("يك", "یک"))
 
 
@@ -26,7 +24,6 @@ def extract(raw: str, category: str, event: str) -> dict:
     anchors = soup.find_all("a", href=True)
     linked, path = "", []
     if len(anchors) == 1:
-        # The link marks one field exactly, even if it contains words like "در درس"
         linked = " ".join(anchors[0].get_text().split())
         path = urlsplit(anchors[0]["href"]).path.strip("/").split("/")
         anchors[0].string = f" {MASK} "
@@ -57,6 +54,6 @@ def extract(raw: str, category: str, event: str) -> dict:
     if category == "citra_session" and session:
         fields["session_number"] = int(session.group(1))
     date = MENTIONED_DATE.search(title)
-    if date:  # the text gives no year, so none is added
+    if date:
         fields["mentioned_date"] = date.group()
     return fields

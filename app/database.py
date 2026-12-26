@@ -35,7 +35,6 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 class Database:
     def __init__(self, path: Path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        # isolation_level=None: we start and end transactions ourselves
         self.conn = sqlite3.connect(path, timeout=30, isolation_level=None)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
@@ -46,11 +45,11 @@ class Database:
     @contextmanager
     def _transaction(self):
         """All writes inside succeed together, or none of them do."""
-        self.conn.execute("BEGIN IMMEDIATE")  # also blocks a second running copy
+        self.conn.execute("BEGIN IMMEDIATE")
         try:
             yield
             self.conn.execute("COMMIT")
-        except BaseException:  # includes Ctrl+C
+        except BaseException:
             self.conn.execute("ROLLBACK")
             raise
 
@@ -59,7 +58,6 @@ class Database:
         return row["value"] if row else None
 
     def has_baseline(self) -> bool:
-        # A flag, not "is the table empty": an account may start with no notifications
         return self.get_meta("baseline_done") == "1"
 
     def get(self, notification_id: int) -> sqlite3.Row | None:
@@ -94,7 +92,6 @@ class Database:
                 row["delivery_status"] = status
                 columns = ", ".join(row)
                 values = ", ".join(f":{name}" for name in row)
-                # Column names come from our own dataclass, values are parameters
                 cursor = self.conn.execute(
                     f"INSERT INTO notifications ({columns}) VALUES ({values}) "
                     "ON CONFLICT(id) DO NOTHING", row)

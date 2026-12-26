@@ -31,7 +31,7 @@ def setup_logging() -> Redact:
     formatter = Redact("%(asctime)s %(levelname)s %(message)s")
     handlers = [RotatingFileHandler(BASE_DIR / "logs" / "viana.log",
                                     maxBytes=1_000_000, backupCount=3, encoding="utf-8")]
-    if sys.stderr:  # pythonw.exe has no console
+    if sys.stderr:
         handlers.append(logging.StreamHandler())
     for handler in handlers:
         handler.setFormatter(formatter)

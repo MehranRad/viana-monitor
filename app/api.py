@@ -7,13 +7,11 @@ import requests
 from app.auth import TIMEOUT, AuthError, ViannaAuth
 
 log = logging.getLogger(__name__)
-MAX_PAGES = 200  # safety stop against endless loops
-# Viana reports an expired session as HTTP 200 JSON carrying this message
+MAX_PAGES = 200
 LOGGED_OUT = "از سامانه خارج شده"
 
 
 def is_logged_out(message: str) -> bool:
-    # tolerate Arabic letter forms and half-spaces
     text = (message or "").translate(str.maketrans("يك\u200c", "یک "))
     return LOGGED_OUT in text
 
@@ -29,12 +27,11 @@ class SessionError(ApiError):
 class ViannaApi:
     def __init__(self, auth: ViannaAuth, delay: float = 1.0):
         self.auth = auth
-        self.delay = delay  # pause between requests, to be gentle with the server
+        self.delay = delay
         self.relogins = 0
         self._login_rejected = None
 
     def _relogin(self) -> None:
-        # A rejected login is remembered: retrying could lock the account
         if self._login_rejected:
             raise self._login_rejected
         try:
@@ -62,14 +59,14 @@ class ViannaApi:
 
     def fetch_page(self, page: int, size: int = 10) -> dict:
         params = {"pageSize": size, "pageNumber": page}
-        for attempt in (1, 2):  # at most one re-login per request
+        for attempt in (1, 2):
             response = self._get(params)
             data, message = None, ""
             if response.status_code == 200:
                 try:
                     data = response.json()
                 except ValueError:
-                    pass  # probably an HTML login page
+                    pass
             if isinstance(data, dict):
                 status = data.get("messageResponse") or {}
                 if status.get("success") and isinstance(data.get("items"), list):

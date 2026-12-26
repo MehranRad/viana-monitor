@@ -34,7 +34,6 @@ def format_message(row) -> str:
     lines.append(f"📝 رویداد: {safe(row['label'], 200)}")
     if row["jalali_date"]:
         lines.append(f"🕒 تاریخ اعلان: {safe(row['jalali_date'], 100)}")
-    # Without both fields (unknown wording), include the original sentence
     if not (row["course"] and row["title"]) and row["text"]:
         lines += ["", safe(row["text"], 2500)]
     links = json.loads(row["links"])[:3]
@@ -71,14 +70,14 @@ def deliver(db: Database, client: TelegramClient, chat_id: str,
         if not acquired:
             log.warning("Another copy is already sending")
             return sent, rejected
-        for row in db.pending():  # read inside the lock, so it is up to date
+        for row in db.pending():
             try:
                 client.send(chat_id, format_message(row))
             except MessageRejected as error:
                 log.error("Notification %s stays pending: %s", row["id"], error)
                 rejected += 1
                 continue
-            db.mark_sent(row["id"])  # immediately, one row at a time
+            db.mark_sent(row["id"])
             sent += 1
             time.sleep(delay)
     return sent, rejected
