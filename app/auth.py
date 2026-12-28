@@ -26,7 +26,7 @@ class ViannaAuth:
             json={"username": self._username, "password": self._password, "otpcode": None},
             timeout=TIMEOUT,
         )
-        if response.status_code >= 500:
+        if response.status_code == 429 or response.status_code >= 500:
             response.raise_for_status()
         try:
             data = response.json()

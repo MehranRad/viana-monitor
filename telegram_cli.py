@@ -39,7 +39,7 @@ def main(command: str) -> None:
         print("Test message sent.")
         return
 
-    db = Database(settings.db_path)
+    db = Database(settings.db_path, bale=settings.bale_enabled)
     try:
         rows = db.pending()
         print(f"Pending: {len(rows)}   Totals: {db.counts()}")

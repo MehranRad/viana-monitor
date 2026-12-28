@@ -19,6 +19,7 @@ folders.
 | `tests/test_database.py` | Baseline, de-duplication, paging, incomplete-fetch protection, restart persistence |
 | `tests/test_telegram.py` | Delivery state transitions, failures mid-batch, rejected messages, send lock, message formatting/escaping |
 | `tests/test_monitor.py` | The monitor loop when Telegram or Viana is down, and the rejected-login alert |
+| `tests/test_bale.py` | Bale delivery, independent per-provider retries, migration (with/without the old `eitaa_status` column), `bale_cli.py latest`, and Bale settings |
 
 ## Manual checks against the real services
 
@@ -31,6 +32,9 @@ servers. They print no passwords, tokens, or cookie values.
 .venv\Scripts\python.exe run_sync.py             # one sync, sends nothing
 .venv\Scripts\python.exe telegram_cli.py test    # Telegram test message
 .venv\Scripts\python.exe telegram_cli.py preview # pending messages to a file
+.venv\Scripts\python.exe bale_cli.py test        # Bale token check + test message
+.venv\Scripts\python.exe bale_cli.py latest      # re-send newest notification to Bale (read-only)
+.venv\Scripts\python.exe migrate_db.py           # upgrade database, print per-provider counts
 ```
 
 `check_notifications.py` writes `data\sample_report.txt` and
@@ -68,8 +72,9 @@ arriving notifications get the improved label.
   notifications later.
 - **Never retry a rejected login.** Temporary failures retry; credential
   failures stop and ask for a human. This protects the account from lockout.
-- **Pending until confirmed.** Delivery state changes only on Telegram's
-  confirmation, per message, which makes crashes and VPN outages harmless.
+- **Pending until confirmed.** Delivery state changes only on the provider's
+  confirmation, per message and per channel, which makes crashes and VPN
+  outages harmless and keeps Telegram and Bale independent.
 - **Be gentle with the university server.** Minimum 60-second poll interval,
   1-second pauses between page requests, and early-stopping fetches once the
   ordering is known.

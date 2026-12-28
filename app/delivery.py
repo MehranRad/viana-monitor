@@ -8,7 +8,7 @@ from html import escape
 from pathlib import Path
 
 from app.database import Database
-from app.telegram_bot import MessageRejected, TelegramClient
+from app.errors import Rejected
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,24 @@ def format_message(row) -> str:
     return "\n".join(lines)
 
 
+def format_bale(row) -> str:
+    lines = ["🔔 اعلان جدید ویانا", ""]
+    if row["course"]:
+        lines.append(f"📚 درس: {clip(row['course'], 300)}")
+    if row["title"]:
+        lines.append(f"📌 مورد: {clip(row['title'], 500)}")
+    lines.append(f"📝 رویداد: {clip(row['label'], 200)}")
+    if row["jalali_date"]:
+        lines.append(f"🕒 تاریخ اعلان: {clip(row['jalali_date'], 100)}")
+    if not (row["course"] and row["title"]) and row["text"]:
+        lines += ["", clip(row["text"], 2500)]
+    links = json.loads(row["links"])[:3]
+    if links:
+        lines.append("")
+        lines += [f"🔗 [مشاهده در ویانا]({url})" for url in links]
+    return "\n".join(lines)
+
+
 @contextmanager
 def send_lock(db_path: Path):
     """Only one process may send at a time. Freed automatically if it crashes."""
@@ -59,25 +77,30 @@ def send_lock(db_path: Path):
         conn.close()
 
 
-def deliver(db: Database, client: TelegramClient, chat_id: str,
-            db_path: Path, delay: float = 1.0) -> tuple[int, int]:
-    """Send pending notifications, oldest first. Returns (sent, rejected).
-
-    Raises TelegramError if Telegram is unavailable; unsent rows stay pending.
-    """
-    sent = rejected = 0
-    with send_lock(db_path) as acquired:
+def deliver(db: Database, client, chat_id: str, db_path: Path, delay: float = 1.0,
+            provider: str = "telegram", formatter=format_message,
+            max_rejects: int | None = None) -> tuple[int, int]:
+    sent = rejected = in_a_row = 0
+    lock_path = Path(db_path)
+    if provider != "telegram":
+        lock_path = lock_path.with_name(f"{lock_path.stem}-{provider}.db")
+    with send_lock(lock_path) as acquired:
         if not acquired:
-            log.warning("Another copy is already sending")
+            log.warning("Another copy is already sending to %s", provider)
             return sent, rejected
-        for row in db.pending():
+        for row in db.pending(provider):
             try:
-                client.send(chat_id, format_message(row))
-            except MessageRejected as error:
-                log.error("Notification %s stays pending: %s", row["id"], error)
+                client.send(chat_id, formatter(row))
+            except Rejected as error:
+                log.error("Notification %s stays pending for %s: %s", row["id"], provider, error)
                 rejected += 1
+                in_a_row += 1
+                if max_rejects and in_a_row >= max_rejects:
+                    break
+                time.sleep(delay)
                 continue
-            db.mark_sent(row["id"])
+            db.mark_sent(row["id"], provider)
             sent += 1
+            in_a_row = 0
             time.sleep(delay)
     return sent, rejected

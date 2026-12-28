@@ -17,6 +17,9 @@ class Settings:
     telegram_chat_id: str = ""
     telegram_proxy: str = field(default="", repr=False)
     poll_seconds: int = 300
+    bale_enabled: bool = False
+    bale_token: str = field(default="", repr=False)
+    bale_chat_id: str = ""
 
 
 def load_settings() -> Settings:
@@ -31,4 +34,8 @@ def load_settings() -> Settings:
     interval = (values.get("POLL_INTERVAL_SECONDS") or "").strip() or "300"
     if not interval.isdigit():
         raise SystemExit("POLL_INTERVAL_SECONDS must be a whole number of seconds.")
-    return Settings(username, password, db_path, *telegram, max(60, int(interval)))
+    enabled = (values.get("BALE_ENABLED") or "").strip().lower() in ("true", "1", "yes")
+    token, chat = ((values.get(name) or "").strip()
+                   for name in ("BALE_BOT_TOKEN", "BALE_CHAT_ID"))
+    return Settings(username, password, db_path, *telegram, max(60, int(interval)),
+                    enabled, token, chat)

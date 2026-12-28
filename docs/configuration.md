@@ -13,7 +13,7 @@ This protects passwords or proxy URLs that contain characters such as `#` or
 spaces. The file is read as UTF-8 (a Windows BOM is also accepted), and values
 are taken literally — no variable interpolation is performed.
 
-> ⚠️ `.env` contains your real Viana password and Telegram bot token. It is
+> ⚠️ `.env` contains your real Viana password and bot tokens. It is
 > listed in `.gitignore` and must never be committed or shared.
 
 ## Variables
@@ -27,13 +27,24 @@ are taken literally — no variable interpolation is performed.
 | `TELEGRAM_CHAT_ID` | ✅ for `main.py`, `telegram_cli.py test/send` | — | Numeric ID of your private chat with the bot |
 | `TELEGRAM_PROXY` | ❌ | — | Proxy used **only** for Telegram, e.g. `socks5h://127.0.0.1:10808`. Leave empty if a VPN alone reaches Telegram |
 | `POLL_INTERVAL_SECONDS` | ❌ | `300` | Seconds between checks. Whole numbers only; values below `60` are raised to `60` |
+| `BALE_ENABLED` | ❌ | off | `true`, `1`, or `yes` turns on the optional Bale channel; anything else leaves it off |
+| `BALE_BOT_TOKEN` | ✅ if Bale is enabled, and for `bale_cli.py` | — | Token from Bale's `@botfather` |
+| `BALE_CHAT_ID` | ✅ if Bale is enabled, and for `bale_cli.py test/latest` | — | Numeric ID of your private chat with the Bale bot |
+
+See the [Bale guide](bale.md).
 
 Notes:
 
 - `check_login.py`, `check_notifications.py`, and `run_sync.py` only need the
   Viana credentials; the Telegram values are required when actually sending.
-- The Viana connection deliberately ignores system proxy settings and connects
-  directly; only Telegram traffic uses `TELEGRAM_PROXY`.
+  Every helper command loads the full `.env`, so the Viana credentials must be
+  present even for `bale_cli.py` and `migrate_db.py`.
+- If Bale is enabled but its token or chat ID is missing, the monitor logs a
+  warning and keeps running; Bale messages accumulate as `pending` until the
+  configuration is completed and the monitor restarted. Notifications saved
+  while Bale is disabled are never queued for it.
+- The Viana and Bale connections deliberately ignore system proxy settings
+  and connect directly; only Telegram traffic uses `TELEGRAM_PROXY`.
 - A proxy URL may itself contain a password. It is treated as a secret: it is
   hidden from the settings object's representation and redacted from logs.
 
@@ -66,6 +77,13 @@ while the monitor runs, or point `TELEGRAM_PROXY` at a local SOCKS5/HTTP proxy
 (the `requests[socks]` dependency provides SOCKS support). The
 `socks5h://` scheme makes DNS resolution happen through the proxy as well,
 which is usually what you want.
+
+## Bale bot setup
+
+Bale delivery is optional and off by default. The full setup — creating the
+bot with `@botfather` inside Bale, finding your chat ID with
+`bale_cli.py chat-id`, and verifying with `bale_cli.py test` — is in the
+[Bale guide](bale.md).
 
 ## Changing settings later
 

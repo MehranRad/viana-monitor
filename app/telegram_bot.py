@@ -3,14 +3,16 @@ import logging
 
 import requests
 
+from app.errors import ProviderError, Rejected
+
 logging.getLogger("urllib3").setLevel(logging.ERROR)
 
 
-class TelegramError(Exception):
+class TelegramError(ProviderError):
     """Sending failed and trying other messages now would not help."""
 
 
-class MessageRejected(TelegramError):
+class MessageRejected(TelegramError, Rejected):
     """Telegram refused this particular message; others may still work."""
 
 

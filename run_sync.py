@@ -18,7 +18,7 @@ from config import BASE_URL, load_settings
 def main() -> None:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
     settings = load_settings()
-    db = Database(settings.db_path)
+    db = Database(settings.db_path, bale=settings.bale_enabled)
     try:
         auth = ViannaAuth(BASE_URL, settings.username, settings.password)
         auth.login()
@@ -31,7 +31,8 @@ def main() -> None:
         print(f"Mode: {'BASELINE' if result.baseline else 'UPDATE'}")
         print(f"Fetched: {result.fetched} (pages: {result.pages})")
         print(f"New rows saved: {len(result.new_ids)}")
-        print(f"Database totals: {db.counts()}")
+        print(f"Telegram totals: {db.counts()}")
+        print(f"Bale totals: {db.counts('bale')}")
         print(f"Newest-first order: {'yes' if db.get_meta('newest_first') == '1' else 'no'}")
         print(f"Database file: {settings.db_path}")
     finally:

@@ -7,6 +7,7 @@ from app.api import ViannaApi
 from app.auth import ViannaAuth
 from app.database import Database
 from app.delivery import send_lock
+from app.bale_bot import BaleClient
 from app.monitor import Monitor
 from app.telegram_bot import TelegramClient
 from config import BASE_DIR, BASE_URL, load_settings
@@ -45,7 +46,8 @@ def main() -> None:
     try:
         settings = load_settings()
         formatter.secrets = tuple(s for s in (settings.password, settings.telegram_token,
-                                              settings.telegram_proxy) if s)
+                                              settings.telegram_proxy,
+                                              settings.bale_token) if s)
         if not (settings.telegram_token and settings.telegram_chat_id):
             raise SystemExit("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env")
         STOP_FILE.parent.mkdir(exist_ok=True)
@@ -54,11 +56,19 @@ def main() -> None:
                 log.warning("The monitor is already running")
                 return
             STOP_FILE.unlink(missing_ok=True)
-            db = Database(settings.db_path)
+            db = Database(settings.db_path, bale=settings.bale_enabled)
             auth = ViannaAuth(BASE_URL, settings.username, settings.password)
             telegram = TelegramClient(settings.telegram_token, settings.telegram_proxy)
+            bale = None
+            if settings.bale_enabled:
+                if settings.bale_token and settings.bale_chat_id:
+                    bale = BaleClient(settings.bale_token)
+                else:
+                    log.warning("Bale is enabled but not fully configured. "
+                                "Its messages wait as pending.")
             monitor = Monitor(db, ViannaApi(auth), telegram, settings.telegram_chat_id,
-                              settings.db_path, BASE_URL)
+                              settings.db_path, BASE_URL,
+                              bale, settings.bale_chat_id)
             log.info("Monitor started, checking every %s seconds", settings.poll_seconds)
             try:
                 monitor.run(settings.poll_seconds, STOP_FILE)
